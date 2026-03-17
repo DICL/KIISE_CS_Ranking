@@ -1,0 +1,143 @@
+ML	AAMAS	International Conference on Autonomous Agents and Multi-agent Systems
+CV	ACCV	Asian Conference on Computer Vision
+NLP	ACL Findings	Annual Meeting of the Association for Computational Linguistics
+Sec	ACNS	International Conference on Applied Cryptography and Network Security
+Sec	ACSAC	ACM Annual Computer Security Applications Conference
+ML	AISTATS	International Conference on Artificial Intelligence and Statistics
+Net	ANCS	ACM/IEEE Symposium on Architectures for Networking and Communications Systems
+Sec	ASIACCS	ACM Asia Conference on Computer and Communications Security
+Sec	ASIACRYPT	InternationalConference on the Theory and Application of Cryptology and Information Security
+DM	ASONAM	International Conference on Advances in Social Networks Analysis and Mining
+Bio	BCB	ACM Conference on Bioinformatics, Computational Biology, and Health Informatics
+Bio	BIBM	IEEE International Conference on Bioinformatics and Biomedicine
+DB	BIGDATA	IEEE International Conference on BigData
+CV	BMVC	British Machine Vision Conference
+OS	CASES	International Conference on Compilers, Architecture, and Synthesis for Embedded Systems
+PL	CC	International Conference on Compiler Construction
+Alg	CCC	IEEE Conference on Computational Complexity
+HPC	CCGRID	IEEE/ACM International Symposium on Cluster, Cloud, and Grid Computing
+PL	CGO	International Symposium on Code Generation and Optimization
+Sec	CHES	Conference on Cryptographic Hardware and Embedded Systems
+DB	CIDR	Biennial Conference on Innovative Data Systems Research
+HPC	CLOUD	IEEE International Conference on Cloud Computing
+HPC	CLUSTER	IEEE International Conference on Cluster Computing
+Sec	CODASPY	ACM Conference on Data and Application Security and Privacy
+OS	CODES+ISSS	International Conference on Hardware/Software Codesign and System Synthesis
+NLP	COLING	International Conference on Computational Linguistics
+ML	COLT	Annual Conference on Computational Learning Theory
+PL	CONCUR	International Conference on Concurrency Theory
+NLP	CoNLL	Conference on Computational Natural Language Learning
+Robot	CoRL	Conference on Robot Learning
+Alg	CPM	Annual Symposium on Combinatorial Pattern Matching
+CGI	CSCW	ACM Conference on Computer supported cooperative work
+Sec	CSF	IEEE Computer Security Foundations Symposium
+DB	DASFAA	International Conference on Database Systems for Advanced Applications
+Arch	DATE	Design Automation and Test in Europe Conference
+HPC	DISC	International Symposium on Distributed Computing
+Alg	DLT	International Conference on Developments in Language Theory
+Sec	DSN	IEEE/IFIP International Conference on Dependable Systems and Networks
+NLP	EACL	Conference of the European Chapter of the Association for Computational Linguistics
+Bio	ECCB	European Conference on Computational Biology
+PL	ECOOP	European Conference on Object Oriented Programming
+OS	ECRTS	EuroMicro on Real-Time Systems
+DB	EDBT	Extending Database Technology
+NLP	EMNLP Findings	Conference on Empirical Methods in Natural Language Processing
+OS	EMSOFT	ACM Conference on Embedded Software
+Alg	ESA	European Symposium on Algorithms
+PL	ESOP	European Symposium on Programming
+Sec	ESORICS	European Symposium on Research in Computer Security
+CGI	EG	Eurographics
+HPC	EURO-PAR	European Conference on Parallel Precessing
+Sec	EuroS&P	IEEE European Symposium on Security and Privacy
+CGI	EuroVis	Eurographics Conference on Visualization
+SE	FASE	International Conference on Fundamental Approaches to Software Engineering
+Sec	FC	Financial Cryptography and Data Security
+Arch	FCCM	IEEE International Symposium On Field-Programmable Custom Computing Machines
+SE	FM	International Symposium on Formal Methods
+Arch	FPGA	International Symposium on Field Programmable Gate Arrays
+Arch	FPL	International Conference on Field-Programmable Logic and Applications
+Sec	FSE	Conference on Fast Software Encryption
+HPC	HPDC	International ACM Symposium on High Performance Distributed Computing
+CGI	i3D	ACM SIGGRAPH Symposium on Interactive 3D Graphics and Games
+Alg	ICALP	International Colloquium on Automata, Languages and Programming
+NLP	ICASSP	IEEE International Conference on Acoustics, Speech and Signal Processing
+Arch	ICCAD	IEEE/ACM International Conference on Computer-Aided Design
+Arch	ICCD	IEEE International Conference on Computer Design
+OS	ICCPS	ACM/IEEE International Conference on Cyber-Physical Systems
+HPC	ICDCS	IEEE International Conference on Distributed Computing Systems
+Net	ICN	ACM Conference on Information-Centric Networking
+Net	ICNP	IEEE International Conference on Network Protocols
+HPC	ICPP	International Conference on Parallel Processing
+Robot	ICRA	IEEE International Conference on Robotics and Automation
+HPC	ICS	ACM International Conference on Supercomputing
+SE	FSEICSME	IEEE International Conference on Software Maintenance and Evolution
+SE	ICSOC	International Conference on Service-Oriented Computing
+SE	ICST	IEEE International Conference on Software Testing, Verification and Validation
+SE	ICWS	International Conference on Web Services
+DM	ICWSM	International Conference on Weblogs and Social Media
+Arch	IISWC	IEEE International Symposium on Workload Characterization
+ML	IJCAI	International Joint Conference on Artificial Intelligence
+NLP	IJCNLP	International Joint Conference on Natural Language Processing
+Net	IMC	ACM Internet Measurement Conference
+NLP	InterSpeech	Conference of the International Speech Communication Association
+HPC	IPDPS	IEEE International Parallel and Distributed Processing Symposium
+Bio	IPMI	InternationalConference on Information Processing in Medical Imaging
+Net	IPSN	ACM/IEEE Information Processing in Sensor Networks
+Robot	IROS	IEEE/RSJ International Conference on Intelligent Robots and Systems
+Alg	ISAAC	International Symposium on Algorithms and Computation
+Arch	ISLPED	IEEE International Symposium on Low-Power Electronics and Design
+Arch	ISPASS	IEEE International Symposium on Performance Analysis of Systems and Software
+SE	ISSRE	IEEE International Symposiumon Software Reliability Engineering
+DM	ISWC	International Semantic Web Conference
+CGI	IUI	International Conference on Intelligent User Interfaces
+PL	LCTES	ACM ACMSIGPLAN Conference on Languages, Compilers and Tools for Embedded Systems
+OS	MASCOTS	IEEE Symposium Model Analysis and Simulation of Computer and Telecommunications Systems
+Net	MASS	IEEE International Conference on Mobile Ad-Hoc and Smart Systems
+Alg	MFCS	International Symposium on Mathematical Foundations of Computer Science
+OS	MIDDLEWARE	ACM/IFIP/USENIX International Middleware Conference
+OS	MLSys	Conferenceon Machine Learning and Systems
+CGI	MM	ACM Multimedia Conference
+OS	MMsys	ACM Multimedia Systems Conference
+Net	MobiHoc	ACM International Symposium on Mobile Ad Hoc Networking and Computing
+SE	MODELS	ACM/IEEE International Conference on Model Driven Engineering Languages and Systems
+SE	MSR	International Conference on Mining Software Repositories
+OS	MSST	IEEE International Conference on Massive Storage Systems and Technology
+NLP	NAACL Findings	Conference of the North American Chapter of the Association for Computational Linguistics
+Net	NOMS	IEEE/IFIP Network Operations and Management Symposium
+DM	PAKDD	Pacific-Asia Conference on Knowledge Discovery and Data Mining
+Net	PAM	Passive and Active Measurement Conference
+Net	PERCOM	IEEE International Conference on Pervasive Computing and Communications
+Sec	PETS	Proceedings on Privacy Enhancing Technologies
+CGI	PG	Pacific Conference on Computer Graphics and Applications
+Sec	PKC	International Conference on Practice and Theory in Public Key Cryptography
+DM	PKDD	European Conference on Machine Learning and Principles and Practice of Knowledge Discovery in Databases
+Bio	PSB	Pacific Symposium on Biocomputing
+Sec	RAID	International Symposium onRecent Advances in Intrusion Detection
+SE	RE	IEEE International Requirements Engineering Conference
+Bio	RECOMB	Research in Computational Molecular Biology
+DM	RecSys	ACM Conference on Recommender Systems
+Robot	RSS	Robotics: Science and Systems Conference
+SE	SANER	IEEE International Conference on Software Analysis, Evolution and Reengineering
+PL	SAS	International Static Analysis Symposium
+CGI	SCA	ACM SIGGRAPH / Eurographics Symposium on Computer Animation
+DM	SDM	SIAM International Conference on Data Mining
+Net	SECON	IEEE International Conference on Sensing, Communication, and Networking
+Net	SenSys	ACM Conference on Embedded Networked Sensor Systems
+CGI	SGP	Eurographics symposium on Geometry Processing
+HPC	SOCC	ACM Symposium on Cloud Computing
+Sec	SOUPS	Symposium On UsablePrivacy and Security
+HPC	SPAA	ACM Symposium on Parallelism in Algorithms and Architectures
+OS	SRDS	IEEE Symposium on Reliable Distributed Systems
+Alg	STACS	International Symposium on Theoretical Aspects of Computer Science
+Alg	SWAT	Scandinavian Symposium on Algorithm Theory
+OS	SYSTOR	ACM International Systems and Storage Conference
+PL	TACAS	International Conference on Tools and Algorithms for Construction and Analysis of Systems
+ML	UAI	Conference on Uncertainty in Artificial Intelligence
+PL	VMCAI	International Conference on Verification, Model Checking, and Abstract Interpretation
+CGI	VRST	ACM Symposium on Virtual Reality Software and Technology
+CV	WACV	IEEE/CVF Winter Conference on Applications of Computer Vision
+Alg	WADS	Algorithms and Data Structures Symposium
+CGI	WHC	IEEE World Haptics Conference
+Net	WiOpt	IEEE International Symposium on Modeling and Optimization in Mobile, Ad hoc, and Wireless Networks
+Sec	WiSec	ACM Conference on Security and Privacy in Wireless and Mobile Networks
+Net	WoWMoM	IEEE International Symposium on a World of Wireless Mobile and Multimedia Networks

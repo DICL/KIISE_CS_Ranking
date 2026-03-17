@@ -1,0 +1,171 @@
+from lxml import etree
+import os
+import csv
+import mysql.connector
+import country as country
+
+SAVE_TO_CSV = False #테스트를 위해 extract_author.py에 기존 csv로 저장하는 로직을 남겨주고 특정 상수 변수가 true일때만 저장
+
+def load_country_codes(filepath):
+    """Loads country codes from a CSV file into a dictionary."""
+    country_code_map = {}
+    try:
+        with open(filepath, 'r', encoding='utf-8') as f:
+            reader = csv.reader(f)
+            next(reader, None)  # Skip header
+            for row in reader:
+                if len(row) >= 2:
+                    country_name = row[0].lower().strip()
+                    country_code = row[1].strip()
+                    country_code_map[country_name] = country_code
+    except FileNotFoundError:
+        print(f"Error: Country code file not found at {filepath}")
+    return country_code_map
+
+def create_author_affiliation_map(xml_file):
+    """
+    Parses the XML to create a map of author names to their affiliations from <www> elements.
+    """
+    author_affiliations = {}
+    context = etree.iterparse(xml_file, events=('end',), tag='www', dtd_validation=True, load_dtd=True)
+    print("Building author affiliation map from 'www' elements...")
+    for _, elem in context:
+        affiliation_note = elem.find('note[@type="affiliation"]')
+        if affiliation_note is not None and affiliation_note.text:
+            affiliation = affiliation_note.text
+            author_elem = elem.find('author')
+            if author_elem is not None and author_elem.text:
+                author_name = author_elem.text
+                author_affiliations[author_name] = affiliation
+        
+        elem.clear()
+        while elem.getprevious() is not None:
+            del elem.getparent()[0]
+            
+    print(f"Finished building affiliation map. Found affiliations for {len(author_affiliations)} authors.")
+    return author_affiliations
+
+def get_authors_from_publications(xml_file):
+    """
+    Parses 'article' and 'inproceedings' to get a set of all unique author names.
+    """
+    authors = set()
+    target_elements = {"article", "inproceedings"}
+    context = etree.iterparse(xml_file, events=('end',), tag=target_elements, dtd_validation=True, load_dtd=True)
+    
+    print("Extracting unique author names from publications...")
+    for _, elem in context:
+        for author_elem in elem.findall('author'):
+            if author_elem.text:
+                authors.add(author_elem.text)
+        
+        elem.clear()
+        while elem.getprevious() is not None:
+            del elem.getparent()[0]
+            
+    print(f"Found {len(authors)} unique authors in publications.")
+    return authors
+
+def get_country_code(affiliation, country_code_map):
+    """
+    Extracts the country name from an affiliation string and returns its code.
+    """
+    if not isinstance(affiliation, str) or affiliation == 'N/A':
+        return 'unknown'
+    
+    parts = affiliation.split(',')
+    if parts:
+        country_name = parts[-1].strip().lower()
+        return country_code_map.get(country_name, 'unknown')
+    
+    return 'unknown'
+
+def insert_authors_into_db(conn, author_data):
+    # Filter out authors where country is None
+    filtered_author_data = [data for data in author_data if data[1] is not None]
+    
+    if not filtered_author_data:
+        return 0 # No data to insert
+
+    cursor = conn.cursor()
+    sql = "INSERT INTO author (name, country) VALUES (%s, %s) ON DUPLICATE KEY UPDATE country=VALUES(country)"
+    try:
+        conn.start_transaction()
+        cursor.executemany(sql, filtered_author_data)
+        conn.commit()
+        return cursor.rowcount
+    except mysql.connector.Error as err:
+        print(f"Error inserting authors: {err}")
+        conn.rollback()
+        return 0
+    finally:
+        cursor.close()
+
+def run(conn):
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    parent_dir = os.path.dirname(script_dir)
+    parent_parent_dir = os.path.dirname(parent_dir)
+    xml_file_path = os.path.join(parent_parent_dir, 'dblp.xml')
+    country_code_csv = os.path.join(parent_dir, 'files', 'country_code.csv')
+
+    if not os.path.exists(xml_file_path):
+        print(f"Error: dblp.xml not found at {xml_file_path}")
+        return
+
+    country_codes = load_country_codes(country_code_csv)
+    if not country_codes:
+        print("Country code map could not be loaded. Aborting.")
+        return
+
+    author_affiliation_map = create_author_affiliation_map(xml_file_path)
+    publication_authors = get_authors_from_publications(xml_file_path)
+    
+    author_country_data = []
+    for author in publication_authors:
+        affiliation = author_affiliation_map.get(author, 'N/A')
+        country_code = get_country_code(affiliation, country_codes)
+        author_country_data.append([author, country_code if country_code != 'unknown' else None])
+
+    # ======================================================================
+    # dblp.xml에서 추출한 저자-국가 코드 데이터를 csrankings와 country 파일을 사용하여 보강
+    USE_CSRANKINGS_AUGMENTATION = True
+
+    if USE_CSRANKINGS_AUGMENTATION:
+        univ_to_country = country.parse_univ_country(os.path.join(parent_dir, 'files', 'country.csv'))
+        author_to_univ = country.parse_authtor_univ(os.path.join(parent_dir, 'files', 'csrankings.csv'))
+
+        for i in range(len(author_country_data)):
+            if author_country_data[i][1] is None:
+                author_name = author_country_data[i][0]
+                univ = author_to_univ.get(author_name)
+                if univ:
+                    country_code = univ_to_country.get(univ)
+                    if country_code:
+                        author_country_data[i][1] = country_code
+
+        found_country_code_count = sum(1 for _, code in author_country_data if code is not None)
+        print(f"Found country codes for {found_country_code_count} authors after augmentation.")
+    # ======================================================================
+
+    batch_size = 1000
+    total_inserted = 0
+    for i in range(0, len(author_country_data), batch_size):
+        batch = author_country_data[i:i + batch_size]
+        inserted_count = insert_authors_into_db(conn, batch)
+        total_inserted += inserted_count
+        print(f"Processed {total_inserted}/{len(author_country_data)} authors...")
+    print(f"Total authors inserted or updated: {total_inserted}")
+
+    if SAVE_TO_CSV:
+        output_file = os.path.join(parent_dir, 'files', 'author_country_codes.csv')
+        with open(output_file, 'w', encoding='utf-8', newline='') as f:
+            writer = csv.writer(f)
+            writer.writerow(["author", "country_code"])
+            for author, code in sorted(author_country_data):
+                writer.writerow([author, code])
+        print(f"Author country code data saved to {output_file}")
+
+if __name__ == "__main__":
+    # This part is for standalone execution and testing
+    # You would need to provide database credentials here
+    pass

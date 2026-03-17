@@ -1,0 +1,235 @@
+from lxml import etree
+import os
+import csv
+import mysql.connector
+import country as country_module
+
+SAVE_TO_CSV = False
+
+# ---------------------------------------------------------------------------
+# CSV helpers
+# ---------------------------------------------------------------------------
+
+def load_country_codes(filepath):
+    """country_code.csv -> {country_name_lower: code}"""
+    country_code_map = {}
+    try:
+        with open(filepath, 'r', encoding='utf-8') as f:
+            reader = csv.reader(f)
+            next(reader, None)
+            for row in reader:
+                if len(row) >= 2:
+                    country_code_map[row[0].lower().strip()] = row[1].strip()
+    except FileNotFoundError:
+        print(f"Error: Country code file not found at {filepath}")
+    return country_code_map
+
+
+def get_country_code_from_affiliation(affiliation, country_code_map):
+    """
+    DBLP <www> affiliation 문자열의 마지막 쉼표 뒤 국가명으로 코드 반환.
+    예: "Seoul National University, South Korea" -> "kr"
+    """
+    if not isinstance(affiliation, str) or not affiliation.strip():
+        return None
+    parts = affiliation.split(',')
+    country_name = parts[-1].strip().lower()
+    return country_code_map.get(country_name)  # None if not found
+
+
+# ---------------------------------------------------------------------------
+# Single-pass XML scan
+#
+# 기존 문제:
+#   - dblp.xml을 두 번 풀 스캔
+#   - author_affiliation_map 전체(수백만 건 <www>)를 메모리에 올린 채
+#     publication_authors set도 별도 구성 -> OOM
+#
+# 해결:
+#   - XML 한 번 순회
+#   - <www>: 저자명 + affiliation 수집 후 즉시 국가코드로 변환, 문자열은 버림
+#   - <inproceedings>/<article>: 1저자(첫 번째 <author>)만 수집
+# ---------------------------------------------------------------------------
+
+def build_author_country_single_pass(xml_file, country_code_map):
+    """
+    dblp.xml을 한 번 순회해 author -> country_code dict 반환.
+
+    우선순위:
+      1. <www> affiliation -> 국가코드  (DBLP 홈페이지 직접 데이터, 가장 정확)
+      2. <inproceedings>/<article> 1저자: www에서 못 찾으면 author_country에 None으로 등록
+         (이후 csrankings 보강 단계에서 채워짐)
+    """
+    author_country = {}   # name -> code (str) | None
+
+    TARGET_PUB = {'article', 'inproceedings'}
+
+    in_pub = False
+    first_author_seen = False
+
+    print("Single-pass XML scan: collecting author affiliations...")
+
+    context = etree.iterparse(
+        xml_file,
+        events=('start', 'end'),
+        dtd_validation=True,
+        load_dtd=True,
+    )
+
+    for event, elem in context:
+        tag = elem.tag
+
+        # ── <www>: DBLP 저자 홈페이지 엔트리 ────────────────────────────
+        if event == 'end' and tag == 'www':
+            author_elem = elem.find('author')
+            note_elem   = elem.find('note[@type="affiliation"]')
+            if author_elem is not None and author_elem.text:
+                name = author_elem.text
+                if note_elem is not None and note_elem.text:
+                    code = get_country_code_from_affiliation(
+                        note_elem.text, country_code_map
+                    )
+                    # www affiliation 우선 (덮어쓰기)
+                    author_country[name] = code
+            elem.clear()
+            while elem.getprevious() is not None:
+                del elem.getparent()[0]
+
+        # ── publication 시작 ─────────────────────────────────────────────
+        elif event == 'start' and tag in TARGET_PUB:
+            in_pub = True
+            first_author_seen = False
+
+        # ── <author> 내부 ────────────────────────────────────────────────
+        elif event == 'end' and tag == 'author' and in_pub:
+            if not first_author_seen and elem.text:
+                name = elem.text
+                first_author_seen = True
+                # www에서 이미 수집된 저자는 건드리지 않음
+                if name not in author_country:
+                    author_country[name] = None
+
+        # ── publication 종료 ─────────────────────────────────────────────
+        elif event == 'end' and tag in TARGET_PUB:
+            in_pub = False
+            first_author_seen = False
+            elem.clear()
+            while elem.getprevious() is not None:
+                del elem.getparent()[0]
+
+    found = sum(1 for v in author_country.values() if v is not None)
+    print(f"Scan complete. {len(author_country)} unique authors, "
+          f"{found} with country code via DBLP affiliation.")
+    return author_country
+
+
+# ---------------------------------------------------------------------------
+# csrankings.csv / country.csv 보강 (country가 None인 저자 한정)
+# ---------------------------------------------------------------------------
+
+def augment_with_csrankings(author_country, csrankings_csv, country_csv):
+    """
+    csrankings.csv (name, affiliation) + country.csv (institution, countryabbrv)
+    두 CSV 모두 수십만 행 이내이므로 전체 메모리 로드 OK.
+    """
+    univ_to_country = country_module.parse_univ_country(country_csv)
+    author_to_univ  = country_module.parse_authtor_univ(csrankings_csv)
+
+    filled = 0
+    for name in author_country:
+        if author_country[name] is None:
+            univ = author_to_univ.get(name)
+            if univ:
+                code = univ_to_country.get(univ)
+                if code:
+                    author_country[name] = code
+                    filled += 1
+
+    print(f"csrankings augmentation: resolved {filled} additional authors.")
+    return author_country
+
+
+# ---------------------------------------------------------------------------
+# DB insert (배치)
+# ---------------------------------------------------------------------------
+
+def insert_authors_into_db(conn, batch):
+    """batch: list of (name, code)  — code가 None인 항목은 건너뜀"""
+    filtered = [(name, code) for name, code in batch if code is not None]
+    if not filtered:
+        return 0
+
+    cursor = conn.cursor()
+    sql = (
+        "INSERT INTO author (name, country) VALUES (%s, %s) "
+        "ON DUPLICATE KEY UPDATE country=VALUES(country)"
+    )
+    try:
+        conn.start_transaction()
+        cursor.executemany(sql, filtered)
+        conn.commit()
+        return cursor.rowcount
+    except mysql.connector.Error as err:
+        print(f"Error inserting authors: {err}")
+        conn.rollback()
+        return 0
+    finally:
+        cursor.close()
+
+
+# ---------------------------------------------------------------------------
+# Entry point
+# ---------------------------------------------------------------------------
+
+def run(conn):
+    script_dir        = os.path.dirname(os.path.abspath(__file__))
+    parent_dir        = os.path.dirname(script_dir)
+    parent_parent_dir = os.path.dirname(parent_dir)
+
+    xml_file_path    = os.path.join(parent_parent_dir, 'dblp.xml')
+    country_code_csv = os.path.join(parent_dir, 'files', 'country_code.csv')
+    csrankings_csv   = os.path.join(parent_dir, 'files', 'csrankings.csv')
+    country_csv      = os.path.join(parent_dir, 'files', 'country.csv')
+
+    if not os.path.exists(xml_file_path):
+        print(f"Error: dblp.xml not found at {xml_file_path}")
+        return
+
+    country_code_map = load_country_codes(country_code_csv)
+    if not country_code_map:
+        print("Country code map could not be loaded. Aborting.")
+        return
+
+    # 1) 단일 패스 수집
+    author_country = build_author_country_single_pass(xml_file_path, country_code_map)
+
+    # 2) csrankings 보강
+    author_country = augment_with_csrankings(author_country, csrankings_csv, country_csv)
+
+    total   = len(author_country)
+    found   = sum(1 for v in author_country.values() if v is not None)
+    print(f"Final: {found}/{total} authors have a country code.")
+
+    # 3) 배치 DB 삽입
+    items      = list(author_country.items())
+    batch_size = 1000
+    total_ins  = 0
+    for i in range(0, len(items), batch_size):
+        batch     = items[i:i + batch_size]
+        total_ins += insert_authors_into_db(conn, batch)
+        print(f"  Processed {min(i + batch_size, total)}/{total} authors...")
+
+    print(f"Total authors inserted/updated: {total_ins}")
+
+    if SAVE_TO_CSV:
+        output_file = os.path.join(parent_dir, 'files', 'author_country_codes.csv')
+        with open(output_file, 'w', encoding='utf-8', newline='') as f:
+            writer = csv.writer(f)
+            writer.writerow(["author", "country_code"])
+            for name, code in sorted(author_country.items()):
+                writer.writerow([name, code])
+        print(f"Saved to {output_file}")
+
+
+if __name__ == "__main__":
+    pass

@@ -1,0 +1,119 @@
+from lxml import etree
+import mysql.connector
+import os
+from csrankings import areadict
+
+confdict = {}
+for k, v in areadict.items():
+    for item in v:
+        confdict[item] = k
+
+# all of the element types in dblp
+all_elements = {"article", "inproceedings", "proceedings", "book", "incollection", "phdthesis", "mastersthesis", "www"}
+# all of the feature types in dblp
+all_features = {"address", "author", "booktitle", "cdrom", "chapter", "cite", "crossref", "editor", "ee", "isbn",
+                "journal", "month", "note", "number", "pages", "publisher", "school", "series", "title", "url",
+                "volume", "year"}
+filtered_features = ["title", "author", "year", "area"]
+    
+def insert_into_db(conn, data):
+    cursor = conn.cursor()
+    # print(data)
+    sql = """
+    INSERT INTO all_publication (title, author, year, area)
+    VALUES (%s, %s, %s, %s)
+    """
+    try:
+        cursor.execute("SET FOREIGN_KEY_CHECKS=0;")
+        conn.start_transaction()
+        cursor.executemany(sql, data)
+        conn.commit()
+        cursor.execute("SET FOREIGN_KEY_CHECKS=1;")
+        return cursor.rowcount
+    except mysql.connector.Error as err:
+        print(f"Error: {err}")
+        return 0
+    finally:
+        cursor.close()
+
+def dict_to_field_values(data):
+    tmp = []
+    for feat in filtered_features:
+        if feat in data:
+            tmp.append(data[feat])
+        else:
+            tmp.append(None)
+    return tmp
+
+def parse_xml_stream(file_path, conn):
+    batch_data = []
+    batch_size = 1000
+    total_inserted = 0
+
+    data = None
+    area = None
+    
+    # `iterparse`를 사용하여 XML 파일을 스트리밍 방식으로 읽기
+    for event, elem in etree.iterparse(file_path, events=('end','start'), encoding='utf-8', dtd_validation=True):
+        if event == 'start':
+            if elem.tag in ['article', 'inproceedings']:
+                data = dict()
+                area = None
+        
+        elif event == 'end':
+            if data is not None:
+                if elem.tag == 'author':
+                    data['author'] = elem.text
+                elif elem.tag in ['booktitle', 'journal']:
+                    confname = elem.text
+                    if confname in confdict:
+                        area = confdict[confname]
+                elif elem.tag == 'pages':
+                    pages_text = elem.text
+                    if pages_text and '-' in pages_text:
+                        try:
+                            start, end = map(int, pages_text.split('-'))
+                            diff = end - start
+                            data['short_page'] = diff <= 4
+                        except ValueError:
+                            data['short_page'] = False
+                    else:
+                        data['short_page'] = False
+                elif elem.tag == 'year':
+                    data['year'] = elem.text
+                elif elem.tag == 'title':
+                    data['title'] = elem.text
+                elif elem.tag in ['article', 'inproceedings']:
+                    if area:
+                        data['area'] = area
+                    
+                    if 'year' in data and data['year'] is not None:
+                        try:
+                            if not data.get('short_page', False) and int(data['year']) >= 2014 and 'area' in data:
+                                batch_data.append(dict_to_field_values(data))
+                        except (ValueError, TypeError):
+                            pass
+                    data = None
+
+            if elem.tag in all_elements:
+                elem.clear()
+
+            if len(batch_data) >= batch_size:
+                inserted_count = insert_into_db(conn, batch_data)
+                total_inserted += inserted_count
+                print(f"Processed {total_inserted} publications...")
+                batch_data = []
+    
+    if batch_data:
+        inserted_count = insert_into_db(conn, batch_data)
+        total_inserted += inserted_count
+    print(f"Total publications inserted or updated: {total_inserted}")
+
+def run(conn):
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    parent_dir = os.path.dirname(script_dir)
+    parent_parent_dir = os.path.dirname(parent_dir)
+
+    xml_file_path = os.path.join(parent_parent_dir, 'dblp.xml')
+    
+    parse_xml_stream(xml_file_path, conn)

@@ -1,0 +1,17 @@
+'AAMAS', 'ACCV', 'ACL Findings', 'ACNS', 'ACSAC', 'AISTATS', 'ANCS', 'ASIACCS',
+'ASIACRYPT', 'ASONAM', 'BCB', 'BIBM', 'BIGDATA', 'BMVC', 'CASES', 'CC', 'CCC',
+'CCGRID', 'CGO', 'CHES', 'CIDR', 'CLOUD', 'CLUSTER', 'CODASPY', 'CODES+ISSS',
+'COLING', 'COLT', 'CONCUR', 'CoNLL', 'CoRL', 'CPM', 'CSCW', 'CSF', 'DASFAA',
+'DATE', 'DISC', 'DLT', 'DSN', 'EACL', 'ECCB', 'ECOOP', 'ECRTS', 'EDBT', --
+'EMNLP Findings', 'EMSOFT', 'ESA', 'ESOP', 'ESORICS', 'EG', 'EURO-PAR',
+'EuroS&P', 'EuroVis', 'FASE', 'FC', 'FCCM', 'FM', 'FPGA', 'FPL', 'FSE', 'HPDC',
+'i3D', 'ICALP', 'ICASSP', 'ICCAD', 'ICCD', 'ICCPS', 'ICDCS', 'ICN', 'ICNP',
+'ICPP', 'ICRA', 'ICS', 'FSEICSME', 'ICSOC', 'ICST', 'ICWS', 'ICWSM', 'IISWC',
+'IJCAI', 'IJCNLP', 'IMC', 'InterSpeech', 'IPDPS', 'IPMI', 'IPSN', 'IROS',
+'ISAAC', 'ISLPED', 'ISPASS', 'ISSRE', 'ISWC', 'IUI', 'LCTES', 'MASCOTS',
+'MASS', 'MFCS', 'MIDDLEWARE', 'MLSys', 'MM', 'MMsys', 'MobiHoc', 'MODELS',
+'MSR', 'MSST', 'NAACL Findings', 'NOMS', 'PAKDD', 'PAM ', 'PERCOM', 'PETS ',
+'PG', 'PKC', 'PKDD', 'PSB', 'RAID', 'RE', 'RECOMB', 'RecSys', 'RSS', 'SANER',
+'SAS', 'SCA', 'SDM', 'SECON', 'SenSys', 'SGP', 'SOCC', 'SOUPS', 'SPAA', 'SRDS',
+'STACS', 'SWAT', 'SYSTOR', 'TACAS', 'UAI', 'VMCAI', 'VRST', 'WACV', 'WADS',
+'WHC', 'WiOpt', 'WiSec', 'WoWMoM' 

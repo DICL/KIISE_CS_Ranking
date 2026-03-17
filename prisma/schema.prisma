@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Author {
+  name    String  @id @db.VarChar(255)
+  country String? @db.VarChar(255)
+
+  allPublications AllPublication[]
+  publications    Publication[]
+
+  @@map("author")
+}
+
+model AllPublication {
+  id    Int     @id @default(autoincrement())
+  title String? @db.Text
+  year  Int?
+  area  String? @db.VarChar(30)
+  conferenceAcronym String? @db.VarChar(40) @map("conference_acronym")
+
+  author String? @db.VarChar(255)
+  Author Author? @relation(fields: [author], references: [name], onDelete: SetNull)
+
+  @@map("all_publication")
+}
+
+model Publication {
+  id    Int     @id @default(autoincrement())
+  title String? @db.VarChar(255)
+  year  Int?
+
+  author String? @db.VarChar(255)
+  Author Author? @relation(fields: [author], references: [name], onDelete: SetNull)
+
+  conferenceId Int
+  conference   Conference? @relation(fields: [conferenceId], references: [id], onDelete: Cascade)
+
+  @@map("publication")
+}
+
+model Conference {
+  id                Int                @id @default(autoincrement())
+  acronym           String?            @db.VarChar(40)
+  fullName          String?            @db.VarChar(255)
+  category          Category?
+  publications      Publication[]
+  conferenceRatings ConferenceRating[]
+  statistics        Statistics[]
+
+  @@map("conference")
+}
+
+model Rating {
+  id                Int                @id @default(autoincrement())
+  year              Int
+  grade             Grade
+  conferenceRatings ConferenceRating[]
+
+  @@map("rating")
+}
+
+model ConferenceRating {
+  id           Int        @id @default(autoincrement())
+  conferenceId Int
+  ratingId     Int
+  conference   Conference @relation(fields: [conferenceId], references: [id])
+  rating       Rating     @relation(fields: [ratingId], references: [id])
+
+  @@map("conference_rating")
+}
+
+model Statistics {
+  id           Int        @id @default(autoincrement())
+  country      String?
+  year         Int
+  count        Int
+  conferenceId Int
+  conference   Conference @relation(fields: [conferenceId], references: [id])
+
+  @@unique([conferenceId, country, year])
+  @@map("statistics")
+}
+
+enum Grade {
+  FIRST
+  SECOND
+}
+
+// TODO 수정 필요
+enum Category {
+  ML
+  NLP
+  SE
+  OS
+  PL
+  Sec
+  CGI
+  DM
+  Net
+  CV
+  Arch
+  Alg
+  DB
+  Bio
+  HPC
+  Robot
+}
